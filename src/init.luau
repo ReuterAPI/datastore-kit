@@ -1,13 +1,14 @@
 --!strict
 -- DataStoreKit: player data that survives rejoins, restarts and bad releases.
 --
--- What this solves, in the order the problems actually bite:
---   1. Two servers loading the same player      -> SessionLock, one owner at a time
---   2. A save that fails silently at peak       -> bounded retries with backoff
---   3. A schema change breaking old saves       -> versioned migrations, applied once
---   4. A released session still writing         -> generation check on save
+-- The four failures this exists for, in the order they actually bite:
+--   1. Two servers load the same player        -> SessionLock, one owner at a time
+--   2. A save fails at peak                    -> bounded retries with backoff
+--   3. A schema change ships                   -> versioned migrations, applied once
+--   4. A stolen session still writes           -> generation check inside the write
 --
--- Deliberately small. No DI container, no event bus. One store, one player, one key.
+-- Point 4 is the one most implementations get wrong: the check has to happen in the
+-- same UpdateAsync callback as the write, or it is a race with a comment on it.
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -19,7 +20,7 @@ local DataStoreKit = {}
 DataStoreKit.__index = DataStoreKit
 
 export type Options = {
-	template: () -> { [string]: any },
+	template: (() -> { [string]: any })?,
 	version: number?,
 	migrations: { [number]: (data: { [string]: any }) -> { [string]: any } }?,
 	retries: number?,
@@ -32,7 +33,7 @@ export type Profile = {
 	key: string,
 	data: { [string]: any },
 	version: number,
-	lock: any,
+	generation: number,
 	dirty: boolean,
 }
 
@@ -48,16 +49,15 @@ local DEFAULTS: Options = {
 	autosave = 120,
 }
 
-local function backoff(attempt: number, base: number?): number
-	local b = base or 0.5
-	local jitter = math.random() * b
-	return b * (2 ^ (attempt - 1)) + jitter
+local function backoff(attempt: number): number
+	local base = 0.5
+	return base * (2 ^ (attempt - 1)) + math.random() * base
 end
 
 function DataStoreKit.new(name: string, options: Options)
-	local opts = table.clone(DEFAULTS) :: any
+	local opts: Options = table.clone(DEFAULTS)
 	for key, value in pairs(options :: any) do
-		opts[key] = value
+		(opts :: any)[key] = value
 	end
 
 	local self = setmetatable({}, DataStoreKit)
@@ -67,42 +67,42 @@ function DataStoreKit.new(name: string, options: Options)
 	self.claims = DataStoreService:GetDataStore(name .. "_claims")
 	self.sessions = {} :: { [Player]: Profile }
 	self.connections = {}
-
 	return self
 end
 
--- Retries a DataStore call with exponential backoff and jitter.
--- Roblox throws on throttle; treating that as fatal is what causes data loss.
+-- Retries a DataStore call with exponential backoff and jitter. Roblox throws on
+-- throttle; treating that as fatal is how saves get lost at peak.
 function DataStoreKit:_retry<T>(label: string, fn: () -> T): (boolean, T?, string?)
 	local lastError: string? = nil
-	for attempt = 1, self.options.retries do
+	for attempt = 1, (self.options.retries :: number) do
 		local ok, result = pcall(fn)
 		if ok then
 			return true, result :: T, nil
 		end
 		lastError = tostring(result)
-		warn(("[DataStoreKit] %s failed (attempt %d/%d): %s"):format(
-			label, attempt, self.options.retries, lastError
+		warn(("[DataStoreKit] %s failed (%d/%d): %s"):format(
+			label, attempt, self.options.retries :: number, lastError
 		))
-		if attempt < self.options.retries then
+		if attempt < (self.options.retries :: number) then
 			task.wait(backoff(attempt))
 		end
 	end
 	return false, nil, lastError
 end
 
+-- Applies migrations from fromVersion up to the current version.
+-- Refuses to advance past a failing step rather than half-migrating a profile.
 function DataStoreKit:_migrate(data: any, fromVersion: number): { [string]: any }
 	local current = fromVersion
-	while current < self.options.version do
+	while current < (self.options.version :: number) do
 		local nextVersion = current + 1
 		local step = self.options.migrations and self.options.migrations[nextVersion]
 		if step then
 			local ok, result = pcall(step, data)
 			if not ok then
-				-- Refuse to advance. A half-migrated profile is worse than an old one.
-				error(("[DataStoreKit] migration to v%d failed for %s: %s"):format(
+				error(("migration to v%d failed for %s: %s"):format(
 					nextVersion, self.name, tostring(result)
-				))
+				), 0)
 			end
 			data = result
 		end
@@ -111,18 +111,17 @@ function DataStoreKit:_migrate(data: any, fromVersion: number): { [string]: any 
 	return data
 end
 
--- Returns (profile, reason). reason is nil on success.
 function DataStoreKit:load(player: Player): (Profile?, string?)
 	local key = "u_" .. tostring(player.UserId)
+	local owner = tostring(game.JobId)
 
 	local lock, _, lockErr = SessionLock.acquire(
-		self.claims, key, tostring(game.JobId), self.options.lockTTL
+		self.claims, key, owner, self.options.lockTTL
 	)
 	if not lock then
 		if lockErr then
 			return nil, "lock_error: " .. lockErr
 		end
-		-- Live session elsewhere. This is correct behaviour, not a failure.
 		return nil, "held"
 	end
 
@@ -135,10 +134,11 @@ function DataStoreKit:load(player: Player): (Profile?, string?)
 		return nil, "read_failed: " .. tostring(err)
 	end
 
-	local data, version
+	local data
+	local version
 	if stored == nil then
-		data = self.options.template()
-		version = self.options.version
+		data = (self.options.template :: () -> { [string]: any })()
+		version = self.options.version :: number
 	else
 		data = stored.data
 		version = stored.version or 1
@@ -155,8 +155,8 @@ function DataStoreKit:load(player: Player): (Profile?, string?)
 	local profile: Profile = {
 		key = key,
 		data = migrated,
-		version = self.options.version,
-		lock = lock,
+		version = self.options.version :: number,
+		generation = lock.generation,
 		dirty = false,
 	}
 
@@ -171,25 +171,33 @@ function DataStoreKit:save(player: Player): (boolean, string?)
 		return false, "no_session"
 	end
 
+	local refused = false
+
 	local ok, _, err = self:_retry("save " .. profile.key, function()
-		return self.store:UpdateAsync(profile.key, function(current)
-			-- Someone else stole the session while we were writing. Refuse rather
-			-- than overwrite a newer save with an older one.
-			if current and profile.lock and current.version and current.jobId
-				and current.jobId ~= tostring(game.JobId)
-				and (current.updatedAt or 0) > (profile.lock.generation or 0)
-			then
-				-- intentional no-op: the generation check below is authoritative
+		return self.store:UpdateAsync(profile.key, function(current: any)
+			local storedGeneration = if type(current) == "table" then (current.generation or 0) else 0
+
+			-- A newer session has already written this key. Writing now would
+			-- overwrite its data with ours. Refuse, inside the same callback, so
+			-- there is no window between the check and the write.
+			if storedGeneration > profile.generation then
+				refused = true
+				return nil
 			end
+
 			return {
 				version = profile.version,
 				data = profile.data,
+				generation = profile.generation,
 				jobId = tostring(game.JobId),
 				updatedAt = os.time(),
 			}
 		end)
 	end)
 
+	if refused then
+		return false, "stale_session"
+	end
 	if not ok then
 		return false, tostring(err)
 	end
@@ -205,28 +213,36 @@ function DataStoreKit:release(player: Player)
 	end
 
 	self:save(player)
-	SessionLock.release(self.claims, profile.key, profile.lock)
+	SessionLock.release(self.claims, profile.key, {
+		owner = tostring(game.JobId),
+		generation = profile.generation,
+		expires = 0,
+	})
 	self.sessions[player] = nil
 end
 
 function DataStoreKit:start()
-	local heartbeat = task.spawn(function()
+	local heartbeatThread = task.spawn(function()
 		while true do
-			task.wait(self.options.heartbeat)
+			task.wait(self.options.heartbeat :: number)
 			for player, profile in pairs(self.sessions) do
 				if player.Parent == nil then
 					continue
 				end
-				SessionLock.heartbeat(self.claims, profile.key, profile.lock, self.options.lockTTL)
+				SessionLock.heartbeat(self.claims, profile.key, {
+					owner = tostring(game.JobId),
+					generation = profile.generation,
+					expires = 0,
+				}, self.options.lockTTL)
 			end
 		end
 	end)
 
-	local autosave = task.spawn(function()
+	local autosaveThread = task.spawn(function()
 		while true do
-			task.wait(self.options.autosave)
-			for player in pairs(self.sessions) do
-				if player.Parent then
+			task.wait(self.options.autosave :: number)
+			for player, profile in pairs(self.sessions) do
+				if player.Parent and profile.dirty then
 					self:save(player)
 				end
 			end
@@ -237,25 +253,24 @@ function DataStoreKit:start()
 		self:release(player)
 	end))
 
-	-- BindToClose gets ~30s. Saving in parallel is the only way to fit a full
-	-- server's players inside it.
+	-- BindToClose gets ~30 seconds. Saving players in parallel is the only way a
+	-- full server fits inside it.
 	table.insert(self.connections, game:BindToClose(function()
 		if RunService:IsStudio() then
 			return
 		end
-		local threads = {}
 		for player in pairs(self.sessions) do
-			table.insert(threads, task.spawn(function()
+			task.spawn(function()
 				self:save(player)
-			end))
+			end)
 		end
 		task.wait(25)
 	end))
 
 	return {
 		stop = function()
-			task.cancel(heartbeat)
-			task.cancel(autosave)
+			task.cancel(heartbeatThread)
+			task.cancel(autosaveThread)
 			for _, connection in self.connections do
 				connection:Disconnect()
 			end
