@@ -1,5 +1,7 @@
 # datastore-kit
 
+[![ci](https://github.com/ReuterAPI/datastore-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/ReuterAPI/datastore-kit/actions/workflows/ci.yml)
+
 Player data that survives rejoins, restarts and bad releases.
 
 Small, boring, and built from the four failures that actually cost players their items.
