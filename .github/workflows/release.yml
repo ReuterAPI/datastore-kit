@@ -1,0 +1,29 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rojo
+        run: |
+          curl -sL https://github.com/rojo-rbx/rojo/releases/download/v7.7.1/rojo-7.7.1-linux-x86_64.zip -o rojo.zip
+          unzip -q rojo.zip -d bin
+          chmod +x bin/*
+
+      - name: Build
+        run: ./bin/rojo build default.project.json --output DataStoreKit.rbxm
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: DataStoreKit.rbxm
+          generate_release_notes: true

@@ -1,0 +1,9 @@
+{
+  "name": "datastore-kit",
+  "tree": {
+    "$className": "Folder",
+    "DataStoreKit": {
+      "$path": "src"
+    }
+  }
+}
