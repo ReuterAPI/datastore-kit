@@ -10,33 +10,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: Roblox/setup-foreman@v3
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - run: foreman install
-      - run: selene generate-roblox-std
-      - run: selene src
-      - run: stylua --check src
 
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: Roblox/setup-foreman@v3
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-      - run: foreman install
-      - run: rojo build default.project.json --output build.rbxm
-      - uses: actions/upload-artifact@v4
-        with:
-          name: datastore-kit
-          path: build.rbxm
+      - name: Install Selene
+        run: |
+          curl -sL https://github.com/Kampfkarren/selene/releases/download/0.33.0/selene-0.33.0-linux.zip -o selene.zip
+          unzip -q selene.zip -d bin
+
+      - name: Install StyLua
+        run: |
+          curl -sL https://github.com/JohnnyMorganz/StyLua/releases/download/v2.6.0/stylua-linux-x86_64.zip -o stylua.zip
+          unzip -q stylua.zip -d bin
+
+      - name: Lint
+        run: ./bin/selene generate-roblox-std && ./bin/selene src
+
+      - name: Format check
+        run: ./bin/stylua --check src tests
+
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Install Luau
         run: |
           curl -sL https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip -o luau.zip
           unzip -q luau.zip -d luau
-      - run: ./luau/luau tests/run.luau
+
+      - name: Run tests
+        run: ./luau/luau tests/run.luau

@@ -103,8 +103,7 @@ CI runs it on every push. A red suite fails the build.
 
 ## CI
 
-`.github/workflows/ci.yml` runs Selene and StyLua, then `rojo build` and uploads
-the `.rbxm` as an artifact. Every push is linted; every PR produces a build.
+``.github/workflows/ci.yml` runs Selene against a generated Roblox standard library, checks formatting with StyLua, and runs the test suite on the Luau CLI. Lint, format or tests failing fails the build.
 
 ## Tests
 
