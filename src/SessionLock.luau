@@ -29,12 +29,7 @@ end
 
 -- Returns (lock, stolen, error).
 -- lock is nil when another server holds a live claim.
-function SessionLock.acquire(
-	store: DataStore,
-	key: string,
-	owner: string,
-	ttl: number?
-): (LockInfo?, boolean, string?)
+function SessionLock.acquire(store: DataStore, key: string, owner: string, ttl: number?): (LockInfo?, boolean, string?)
 	local now = os.time()
 	local life = ttl or DEFAULT_TTL
 	local acquired: LockInfo? = nil
@@ -76,12 +71,7 @@ function SessionLock.acquire(
 	return acquired, stolen, nil
 end
 
-function SessionLock.heartbeat(
-	store: DataStore,
-	key: string,
-	info: LockInfo,
-	ttl: number?
-): boolean
+function SessionLock.heartbeat(store: DataStore, key: string, info: LockInfo, ttl: number?): boolean
 	local now = os.time()
 	local life = ttl or DEFAULT_TTL
 	local refreshed = false

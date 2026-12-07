@@ -74,15 +74,13 @@ end
 -- throttle; treating that as fatal is how saves get lost at peak.
 function DataStoreKit:_retry<T>(label: string, fn: () -> T): (boolean, T?, string?)
 	local lastError: string? = nil
-	for attempt = 1, (self.options.retries :: number) do
+	for attempt = 1, self.options.retries :: number do
 		local ok, result = pcall(fn)
 		if ok then
 			return true, result :: T, nil
 		end
 		lastError = tostring(result)
-		warn(("[DataStoreKit] %s failed (%d/%d): %s"):format(
-			label, attempt, self.options.retries :: number, lastError
-		))
+		warn(("[DataStoreKit] %s failed (%d/%d): %s"):format(label, attempt, self.options.retries :: number, lastError))
 		if attempt < (self.options.retries :: number) then
 			task.wait(backoff(attempt))
 		end
@@ -100,9 +98,7 @@ function DataStoreKit:_migrate(data: any, fromVersion: number): { [string]: any 
 		if step then
 			local ok, result = pcall(step, data)
 			if not ok then
-				error(("migration to v%d failed for %s: %s"):format(
-					nextVersion, self.name, tostring(result)
-				), 0)
+				error(("migration to v%d failed for %s: %s"):format(nextVersion, self.name, tostring(result)), 0)
 			end
 			data = result
 		end
@@ -115,9 +111,7 @@ function DataStoreKit:load(player: Player): (Profile?, string?)
 	local key = "u_" .. tostring(player.UserId)
 	local owner = tostring(game.JobId)
 
-	local lock, _, lockErr = SessionLock.acquire(
-		self.claims, key, owner, self.options.lockTTL
-	)
+	local lock, _, lockErr = SessionLock.acquire(self.claims, key, owner, self.options.lockTTL)
 	if not lock then
 		if lockErr then
 			return nil, "lock_error: " .. lockErr
@@ -249,23 +243,29 @@ function DataStoreKit:start()
 		end
 	end)
 
-	table.insert(self.connections, Players.PlayerRemoving:Connect(function(player)
-		self:release(player)
-	end))
+	table.insert(
+		self.connections,
+		Players.PlayerRemoving:Connect(function(player)
+			self:release(player)
+		end)
+	)
 
 	-- BindToClose gets ~30 seconds. Saving players in parallel is the only way a
 	-- full server fits inside it.
-	table.insert(self.connections, game:BindToClose(function()
-		if RunService:IsStudio() then
-			return
-		end
-		for player in pairs(self.sessions) do
-			task.spawn(function()
-				self:save(player)
-			end)
-		end
-		task.wait(25)
-	end))
+	table.insert(
+		self.connections,
+		game:BindToClose(function()
+			if RunService:IsStudio() then
+				return
+			end
+			for player in pairs(self.sessions) do
+				task.spawn(function()
+					self:save(player)
+				end)
+			end
+			task.wait(25)
+		end)
+	)
 
 	return {
 		stop = function()
