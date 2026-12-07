@@ -88,10 +88,36 @@ git clone https://github.com/ReuterAPI/datastore-kit
   "DataStoreKit": { "$path": "node_modules/@reuterapi/datastore-kit/src" } } }
 ```
 
+## Tests
+
+```bash
+# from the repo root, with the Luau CLI on your PATH
+luau tests/run.luau
+```
+
+The suite runs outside Roblox. Anything that holds a game rule — inventory maths,
+purchase validation, streak logic, the lock's generation counter — is written with no
+Roblox API calls so it can be tested on a CI machine instead of by pressing Play.
+
+CI runs it on every push. A red suite fails the build.
+
 ## CI
 
 `.github/workflows/ci.yml` runs Selene and StyLua, then `rojo build` and uploads
 the `.rbxm` as an artifact. Every push is linted; every PR produces a build.
+
+## Tests
+
+```bash
+# from the repo root, with the Luau CLI on your PATH
+luau tests/run.luau
+```
+
+The suite runs outside Roblox. Anything that holds a game rule — inventory maths,
+purchase validation, streak logic, the lock's generation counter — is written with no
+Roblox API calls so it can be tested on a CI machine instead of by pressing Play.
+
+CI runs it on every push. A red suite fails the build.
 
 ## Licence
 

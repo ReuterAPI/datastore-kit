@@ -31,3 +31,12 @@ jobs:
         with:
           name: datastore-kit
           path: build.rbxm
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Luau
+        run: |
+          curl -sL https://github.com/luau-lang/luau/releases/latest/download/luau-ubuntu.zip -o luau.zip
+          unzip -q luau.zip -d luau
+      - run: ./luau/luau tests/run.luau
