@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>datastore-kit — ReuterAPI</title>
+<meta name="description" content="Player data that survives rejoins, restarts and bad releases.">
+<meta property="og:title" content="datastore-kit — ReuterAPI">
+<meta property="og:description" content="Player data that survives rejoins, restarts and bad releases.">
+<style>:root{--accent:#00e5a0}
+
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --bg:#0a0c11; --panel:#12151d; --line:#1e2330; --ink:#e9ecf3;
+  --dim:#8992a7; --accent:#7c5cff;
+}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:400 17px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(124,92,255,.16), transparent 60%),
+    radial-gradient(760px 460px at 92% 4%, rgba(0,229,160,.10), transparent 60%);
+}
+.wrap{position:relative; z-index:1; max-width:940px; margin:0 auto; padding:0 28px}
+a{color:inherit}
+.mono{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-size:12.5px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim);
+}
+header{padding:72px 0 8px}
+.eyebrow{display:flex; align-items:center; gap:14px; margin-bottom:26px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);
+     box-shadow:0 0 0 4px rgba(124,92,255,.18)}
+h1{
+  margin:0 0 18px; font-size:clamp(40px,7vw,68px); line-height:1.02;
+  letter-spacing:-.03em; font-weight:650;
+}
+h1 .accent{color:var(--accent)}
+.lede{font-size:clamp(17px,2.1vw,20px); color:#b7bed0; max-width:44ch; margin:0 0 40px}
+.stats{
+  display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--line);
+  border:1px solid var(--line); border-radius:14px; overflow:hidden; margin-bottom:8px;
+}
+.stat{background:var(--panel); padding:20px 18px}
+.stat b{display:block; font-size:24px; letter-spacing:-.02em; font-weight:650}
+.stat span{display:block; margin-top:4px; font-size:12.5px; color:var(--dim)}
+section{padding:56px 0}
+.sect-head{display:flex; align-items:baseline; gap:16px; margin-bottom:24px}
+.sect-head h2{margin:0; font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); font-weight:600}
+.sect-head .rule{flex:1; height:1px; background:var(--line)}
+.cards{display:grid; gap:14px; grid-template-columns:repeat(2,1fr)}
+.card{
+  display:block; text-decoration:none; background:var(--panel); border:1px solid var(--line);
+  border-radius:16px; padding:22px 22px 20px; transition:border-color .18s, transform .18s;
+  position:relative; overflow:hidden;
+}
+.card::after{
+  content:""; position:absolute; left:0; top:0; width:3px; height:100%;
+  background:var(--accent); opacity:0; transition:opacity .18s;
+}
+.card:hover{border-color:rgba(124,92,255,.55); transform:translateY(-2px)}
+.card:hover::after{opacity:1}
+.card h3{margin:0 0 8px; font-size:18px; letter-spacing:-.01em; font-weight:650}
+.card p{margin:0; color:var(--dim); font-size:14.5px; line-height:1.55}
+.card .lang{margin-top:16px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); font-family:ui-monospace,monospace}
+.article{max-width:70ch}
+.article p{color:#b7bed0}
+.features{list-style:none; padding:0; margin:28px 0; display:grid; gap:12px}
+.features li{
+  display:flex; gap:14px; align-items:flex-start; color:#c8cee0; font-size:15.5px;
+  background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px;
+}
+.features li::before{content:""; flex:0 0 auto; width:6px; height:6px; margin-top:9px;
+  border-radius:50%; background:var(--accent)}
+pre{
+  margin:0; background:#0d1016; border:1px solid var(--line); border-radius:14px;
+  padding:20px 22px; overflow:auto; font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  color:#d5dbeb;
+}
+code{font-family:inherit}
+.cta{display:flex; gap:12px; flex-wrap:wrap; margin:34px 0 0}
+.btn{
+  display:inline-flex; align-items:center; gap:9px; text-decoration:none;
+  padding:12px 20px; border-radius:11px; font-size:14.5px; font-weight:600;
+  border:1px solid var(--line); background:var(--panel); color:var(--ink);
+  transition:border-color .18s, background .18s;
+}
+.btn:hover{border-color:rgba(124,92,255,.6)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:#0a0c11}
+.btn.primary:hover{background:#8d70ff}
+footer{
+  border-top:1px solid var(--line); margin-top:44px; padding:26px 0 60px;
+  display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap;
+}
+footer a{color:var(--dim); text-decoration:none}
+footer a:hover{color:var(--ink)}
+@media (max-width:720px){
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .cards{grid-template-columns:1fr}
+  header{padding-top:52px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow"><span class="dot"></span><span class="mono">ReuterAPI / datastore-kit</span></div>
+    <h1>datastore-kit</h1>
+    <p class="lede">Player data that survives rejoins, restarts and bad releases.</p>
+  </header>
+
+  <section>
+    <div class="sect-head"><h2>What it does</h2><div class="rule"></div></div>
+    <div class="article">
+      <p>Small, boring, and built from the four failures that actually cost players their items: session lock contention, silent write failures, a schema change landing mid-deploy, and a rollback that met data from the future.</p>
+      <ul class="features">
+        <li>session locking with an expiry the server renews</li>
+        <li>exponential retries with jitter on every write</li>
+        <li>versioned migrations that run once, in order, under the lock</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="sect-head"><h2>In use</h2><div class="rule"></div></div>
+    <pre><code>local kit = DataStoreKit.new(&quot;PlayerData&quot;, {
+    version = 3,
+    template = function()
+        return { coins = 0, inventory = {}, lastLogin = 0 }
+    end,
+    migrations = {
+        [2] = function(data)  data.coins = data.cash or 0; data.cash = nil; return data end,
+        [3] = function(data)  data.inventory = data.items or {}; data.items = nil; return data end,
+    },
+})</code></pre>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/ReuterAPI/datastore-kit">Source on GitHub</a>
+      <a class="btn" href="https://github.com/ReuterAPI/datastore-kit/releases">Releases</a>
+      <a class="btn" href="https://github.com/ReuterAPI/datastore-kit/issues">Issues</a>
+    </div>
+  </section>
+
+  <footer>
+    <a class="mono" href="https://reuterapi.github.io/">← all projects</a>
+    <a class="mono" href="https://github.com/ReuterAPI">github.com/ReuterAPI</a>
+  </footer>
+</div>
+</body>
+</html>
