@@ -53,6 +53,7 @@ section{padding:56px 0}
 .sect-head{display:flex; align-items:baseline; gap:16px; margin-bottom:24px}
 .sect-head h2{margin:0; font-size:15px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); font-weight:600}
 .sect-head .rule{flex:1; height:1px; background:var(--line)}
+.sect-head .count{font-size:12px; color:var(--dim); letter-spacing:.1em}
 .cards{display:grid; gap:14px; grid-template-columns:repeat(2,1fr)}
 .card{
   display:block; text-decoration:none; background:var(--panel); border:1px solid var(--line);
@@ -67,7 +68,21 @@ section{padding:56px 0}
 .card:hover::after{opacity:1}
 .card h3{margin:0 0 8px; font-size:18px; letter-spacing:-.01em; font-weight:650}
 .card p{margin:0; color:var(--dim); font-size:14.5px; line-height:1.55}
-.card .lang{margin-top:16px; font-size:11px; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); font-family:ui-monospace,monospace}
+.card .tags{margin-top:16px; display:flex; gap:8px; flex-wrap:wrap}
+.tag{
+  font:11px ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--dim); border:1px solid var(--line); border-radius:999px; padding:4px 10px;
+}
+.tag.on{color:var(--accent); border-color:rgba(124,92,255,.45)}
+.log{list-style:none; margin:0; padding:0; display:grid; gap:2px}
+.log li{
+  display:grid; grid-template-columns:110px 96px 1fr; gap:18px; align-items:baseline;
+  padding:15px 2px; border-top:1px solid var(--line);
+}
+.log li:last-child{border-bottom:1px solid var(--line)}
+.log time{font:12px ui-monospace,monospace; color:var(--dim); letter-spacing:.06em}
+.log b{font-size:13px; letter-spacing:.12em; text-transform:uppercase; font-weight:600}
+.log span{color:#b7bed0; font-size:15px}
 .article{max-width:70ch}
 .article p{color:#b7bed0}
 .features{list-style:none; padding:0; margin:28px 0; display:grid; gap:12px}
@@ -82,6 +97,8 @@ pre{
   padding:20px 22px; overflow:auto; font:13.5px/1.7 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   color:#d5dbeb;
 }
+pre.tree{line-height:1.85; color:#9aa3b8}
+pre.tree .f{color:#d5dbeb}
 code{font-family:inherit}
 .cta{display:flex; gap:12px; flex-wrap:wrap; margin:34px 0 0}
 .btn{
@@ -93,6 +110,11 @@ code{font-family:inherit}
 .btn:hover{border-color:rgba(124,92,255,.6)}
 .btn.primary{background:var(--accent); border-color:var(--accent); color:#0a0c11}
 .btn.primary:hover{background:#8d70ff}
+.pill{
+  display:inline-flex; align-items:center; gap:8px; font-size:12.5px; color:var(--dim);
+  border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:6px 13px;
+}
+.pill .tick{width:7px;height:7px;border-radius:50%;background:#00e5a0}
 footer{
   border-top:1px solid var(--line); margin-top:44px; padding:26px 0 60px;
   display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap;
@@ -102,6 +124,7 @@ footer a:hover{color:var(--ink)}
 @media (max-width:720px){
   .stats{grid-template-columns:repeat(2,1fr)}
   .cards{grid-template-columns:1fr}
+  .log li{grid-template-columns:1fr; gap:4px}
   header{padding-top:52px}
 }
 </style>
@@ -112,6 +135,11 @@ footer a:hover{color:var(--ink)}
     <div class="eyebrow"><span class="dot"></span><span class="mono">ReuterAPI / datastore-kit</span></div>
     <h1>datastore-kit</h1>
     <p class="lede">Player data that survives rejoins, restarts and bad releases.</p>
+    <div class="cta" style="margin-top:0">
+      <span class="pill"><span class="tick"></span>CI passing</span>
+      <span class="pill">v0.1.0 &middot; DataStoreKit.rbxm</span>
+      <span class="pill">luau</span>
+    </div>
   </header>
 
   <section>
@@ -124,6 +152,15 @@ footer a:hover{color:var(--ink)}
         <li>versioned migrations that run once, in order, under the lock</li>
       </ul>
     </div>
+  </section>
+
+  <section>
+    <div class="sect-head"><h2>In the repo</h2><div class="rule"></div></div>
+    <pre class="tree">    src/init.luau
+    src/SessionLock.luau
+    tests/harness.luau
+    tests/run.luau
+    .github/workflows/ci.yml</pre>
   </section>
 
   <section>
@@ -147,7 +184,7 @@ footer a:hover{color:var(--ink)}
 
   <footer>
     <a class="mono" href="https://reuterapi.github.io/ReuterAPI/">&larr; all projects</a>
-    <a class="mono" href="https://github.com/ReuterAPI">github.com/ReuterAPI</a>
+    <span class="mono">10 Dec 2026</span>
   </footer>
 </div>
 </body>
