@@ -107,6 +107,26 @@ Harness.test("a stale generation cannot refresh", function()
 	falsy(SessionLock.heartbeat(store, KEY, lock, 60), "stale heartbeat")
 end)
 
+Harness.test("a stale heartbeat says why", function()
+	local store = FakeStore.new()
+	local lock = SessionLock.acquire(store, KEY, OWNER_A, -1)
+	SessionLock.acquire(store, KEY, OWNER_B, 60)
+	local ok, reason = SessionLock.heartbeat(store, KEY, lock, 60)
+	falsy(ok, "stale heartbeat")
+	eq(reason, "stale")
+end)
+
+Harness.test("a store error is returned, not swallowed", function()
+	local failing = {
+		UpdateAsync = function(_self: any, _key: string, _cb: any): any
+			error("throttled")
+		end,
+	}
+	local ok, reason = SessionLock.release(failing :: any, KEY, { owner = OWNER_A, generation = 1, expires = 0 })
+	falsy(ok, "failed release")
+	truthy(reason ~= nil and string.find(reason, "throttled") ~= nil, "error text kept")
+end)
+
 -- Release -------------------------------------------------------------------
 
 Harness.section("release")

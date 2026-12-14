@@ -71,12 +71,14 @@ function SessionLock.acquire(store: DataStore, key: string, owner: string, ttl: 
 	return acquired, stolen, nil
 end
 
-function SessionLock.heartbeat(store: DataStore, key: string, info: LockInfo, ttl: number?): boolean
+-- Returns (true) when the claim was refreshed, or (false, reason) when it was
+-- not: "stale" if the claim now belongs to somebody else, or the store error.
+function SessionLock.heartbeat(store: DataStore, key: string, info: LockInfo, ttl: number?): (boolean, string?)
 	local now = os.time()
 	local life = ttl or DEFAULT_TTL
 	local refreshed = false
 
-	pcall(function()
+	local ok, err = pcall(function()
 		store:UpdateAsync(key, function(current: any)
 			if type(current) ~= "table" then
 				return nil
@@ -89,13 +91,20 @@ function SessionLock.heartbeat(store: DataStore, key: string, info: LockInfo, tt
 		end)
 	end)
 
-	return refreshed
+	if not ok then
+		return false, tostring(err)
+	end
+	if not refreshed then
+		return false, "stale"
+	end
+	return true, nil
 end
 
-function SessionLock.release(store: DataStore, key: string, info: LockInfo): boolean
+-- Same contract as heartbeat. A stale release writes nothing and says why.
+function SessionLock.release(store: DataStore, key: string, info: LockInfo): (boolean, string?)
 	local released = false
 
-	pcall(function()
+	local ok, err = pcall(function()
 		store:UpdateAsync(key, function(current: any)
 			if type(current) ~= "table" then
 				return nil
@@ -110,7 +119,13 @@ function SessionLock.release(store: DataStore, key: string, info: LockInfo): boo
 		end)
 	end)
 
-	return released
+	if not ok then
+		return false, tostring(err)
+	end
+	if not released then
+		return false, "stale"
+	end
+	return true, nil
 end
 
 return SessionLock

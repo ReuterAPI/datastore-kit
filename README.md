@@ -67,6 +67,8 @@ kit:release(player)
 
 `reason` is one of `held` (live on another server), `read_failed`, `lock_error`, `migration_failed`.
 
+`SessionLock.heartbeat` and `SessionLock.release` return `(ok, reason)` the same way: `reason` is `stale` when the claim moved to another server, or the store error text when the call itself failed.
+
 ## Install
 
 ```bash
@@ -91,8 +93,6 @@ The suite runs outside Roblox. Modules that hold game rules (inventory maths, pu
 CI runs Selene against a generated Roblox standard library, StyLua in check mode, and the test suite on the Luau CLI. Any of the three failing fails the build.
 
 ## Known issues
-
-`acquire` returns `(lock, stolen, error)`, but `heartbeat` and `release` return one boolean and swallow the error in a `pcall`. A DataStore outage and a stolen lock look the same to the caller. Should return `(ok, reason)` like `acquire` does.
 
 `DEFAULT_TTL` is 60s and nothing checks that heartbeats happen inside it. Heartbeat every 90s and you lose the lock with no warning until something overwrites the data later.
 
