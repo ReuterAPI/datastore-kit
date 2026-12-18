@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>datastore-kit</title>
+<style>
+  body { margin: 0; background: #101010; color: #e6e3dc; font: 16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 64px 24px 96px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  p { margin: 0 0 16px; color: #b4b0a6; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: #7d7a72; margin: 34px 0 10px; font-weight: 600; }
+  ul { margin: 0; padding-left: 18px; color: #b4b0a6; }
+  li { margin: 4px 0; }
+  pre { background: #171715; border: 1px solid #262522; padding: 12px 14px; overflow-x: auto; font-size: 13px; color: #d8d4cb; }
+  a { color: #d9a15b; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .back { font-size: 13px; color: #7d7a72; margin-bottom: 28px; display: block; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="https://reuterapi.github.io/">ReuterAPI</a>
+  <h1>datastore-kit</h1>
+  <p>Session-locked player data for Roblox with retries and migrations.</p>
+  <h2>What it does</h2>
+  <ul>
+    <li>session lock: one server owns a player at a time, stale claim stolen with a bumped generation</li>
+    <li>bounded retries with exponential backoff and jitter on saves</li>
+    <li>versioned migrations, each runs once, stops on failure</li>
+    <li>runs outside Roblox in tests; one bool and a reason out</li>
+  </ul>
+  <h2>Run</h2>
+  <pre>luau tests/run.luau
+# then in default.project.json point at src, see README</pre>
+  <p><a href="https://github.com/ReuterAPI/datastore-kit">github.com/ReuterAPI/datastore-kit</a></p>
+</main>
+</body>
+</html>
